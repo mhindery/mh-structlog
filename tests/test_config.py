@@ -1,4 +1,4 @@
-import orjson
+import meteorjson as orjson
 from freezegun import freeze_time
 from structlog import reset_defaults
 from structlog.contextvars import clear_contextvars

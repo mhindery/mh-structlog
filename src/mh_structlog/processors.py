@@ -2,7 +2,7 @@ import dataclasses
 import logging
 from collections.abc import Callable, Mapping
 
-import orjson
+import meteorjson as orjson
 import structlog
 from structlog.processors import CallsiteParameter
 from structlog.typing import EventDict

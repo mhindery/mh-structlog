@@ -2,7 +2,7 @@ import pathlib
 import re
 import tempfile
 
-import orjson
+import meteorjson as orjson
 import pytest
 from freezegun import freeze_time
 from structlog import reset_defaults

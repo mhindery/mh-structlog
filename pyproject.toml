@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "orjson>=3.11.5",
+    "meteorjson>=3.13.0",
     "rich>=14.2.0",
     "structlog>=25.5.0",
 ]
@@ -38,9 +38,9 @@ version_file = "src/mh_structlog/_version.py"
 [dependency-groups]
 dev = [
     "ipdb>=0.13.13",
-    "ipython>=8.38.0",
-    "ruff>=0.16.10",
-    "ty>=0.0.85",
+    "ipython>=8.39.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 tests = [
     "coverage>=7.13.4",
@@ -59,7 +59,7 @@ tests = [
 ]
 
 [tool.uv]
-required-version = ">=0.10.4"
+required-version = ">=0.13.14"
 package = true
 environments = [
     "sys_platform == 'darwin'",

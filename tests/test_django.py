@@ -1,4 +1,4 @@
-import orjson
+import meteorjson as orjson
 from django.http import HttpRequest
 from freezegun import freeze_time
 
