@@ -75,7 +75,7 @@ def get_fields_to_log(request: HttpRequest, response: HttpResponse, latency_ms: 
 
 
 @sync_and_async_middleware
-def StructLogAccessLoggingMiddleware(get_response):  # ruff: ignore[invalid-function-name]
+def StructLogAccessLoggingMiddleware(get_response):  # ruff: ignore[non-lowercase-function-name]
     """Middleware that logs access requests with some extra fields as structured logs."""
 
     if iscoroutinefunction(get_response):

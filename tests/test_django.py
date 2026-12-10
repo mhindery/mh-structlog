@@ -67,7 +67,7 @@ def test_get_fields_to_log_standard_format_with_user(django_settings, serial):
     setup(log_format='json', testing_mode=True)
 
     class User:
-        def __init__(self, id):  # ruff: ignore[builtin-argument-shadowing]
+        def __init__(self, id):  # ruff: ignore[builtin-parameter-shadowing]
             self.id = id
 
         @property
@@ -96,7 +96,7 @@ async def a_test_get_fields_to_log_standard_format_with_user(django_settings, se
     setup(log_format='json', testing_mode=True)
 
     class User:
-        def __init__(self, id):  # ruff: ignore[builtin-argument-shadowing]
+        def __init__(self, id):  # ruff: ignore[builtin-parameter-shadowing]
             self.id = id
 
         @property
