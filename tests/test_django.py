@@ -78,7 +78,7 @@ def test_get_fields_to_log_standard_format_with_user(django_settings, serial):
     request.method = "GET"
     request.build_absolute_uri = lambda: "http://testserver/test-path"  # ty: ignore[invalid-assignment]
     request.META = {"HTTP_USER_AGENT": "TestAgent"}
-    request.user = User(id=42)  # ty: ignore[unresolved-attribute]
+    request.user = User(id=42)  # ty: ignore[missing-attribute]
 
     class Response:
         status_code = 200
@@ -107,7 +107,7 @@ async def a_test_get_fields_to_log_standard_format_with_user(django_settings, se
     request.method = "GET"
     request.build_absolute_uri = lambda: "http://testserver/test-path"  # ty: ignore[invalid-assignment]
     request.META = {"HTTP_USER_AGENT": "TestAgent"}
-    request.user = User(id=42)  # ty: ignore[unresolved-attribute]
+    request.user = User(id=42)  # ty: ignore[missing-attribute]
 
     class Response:
         status_code = 200
