@@ -2,7 +2,7 @@ import dataclasses
 import logging
 from collections.abc import Callable, Mapping
 
-import orjson
+import meteorjson as orjson
 import structlog
 from structlog.processors import CallsiteParameter
 from structlog.typing import EventDict
@@ -22,7 +22,7 @@ except ImportError:
 _LOG_RECORD_KEYS = set(logging.LogRecord("name", 0, "pathname", 0, "msg", (), None).__dict__.keys())
 
 
-def add_flattened_extra(_, __, event_dict: dict) -> dict:  # ruff: ignore[missing-type-function-argument]
+def add_flattened_extra(_, __, event_dict: dict) -> dict:  # ruff: ignore[unannotated-parameter]
     """Include the content of 'extra' in the output log, flattened the attributes."""
     if event_dict.get("_from_structlog"):
         # Coming from structlog logging call
@@ -37,7 +37,7 @@ def add_flattened_extra(_, __, event_dict: dict) -> dict:  # ruff: ignore[missin
     return event_dict
 
 
-def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, name: str, event_dict: dict) -> dict:  # ruff: ignore[unused-function-argument]
+def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, name: str, event_dict: dict) -> dict:  # ruff: ignore[unused-function-parameter]
     """Add the source of the log as a single attribute."""
     pathname = event_dict.pop(CallsiteParameter.PATHNAME.value, None)
     lineno = event_dict.pop(CallsiteParameter.LINENO.value, None)
@@ -46,7 +46,7 @@ def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, n
     return event_dict
 
 
-def render_orjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-argument]
+def render_orjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
     """Render the event_dict as a json string using orjson."""
     return orjson.dumps(event_dict, default=repr).decode()
 
@@ -61,7 +61,7 @@ class FieldsAdder:
     def __init__(self, data: dict):  # ruff: ignore[noqa-comments]
         self.data = data
 
-    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         event_dict.update(self.data)
         return event_dict
 
@@ -72,7 +72,7 @@ class FieldDropper:
     def __init__(self, fields: list):  # ruff: ignore[noqa-comments]
         self.fields = fields
 
-    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         for field in self.fields:
             event_dict.pop(field, None)
         return event_dict
@@ -86,7 +86,7 @@ class FieldRenamer:
         self.name_from = name_from
         self.name_to = name_to
 
-    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         if self.enable and self.name_from in event_dict:
             event_dict[self.name_to] = event_dict.pop(self.name_from)
 
@@ -99,7 +99,7 @@ class ObjectToDictTransformer:
     def __init__(self, *args, **kwargs):  # ruff: ignore[noqa-comments]
         pass
 
-    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         for key, value in list(event_dict.items()):
             if SimpleLazyObject is not None and isinstance(value, SimpleLazyObject):
                 # In case we have a wrapper but it is already evaluated, we want to use the wrapped value instead of the wrapper.
@@ -123,7 +123,7 @@ class FieldTransformer:
         self.field_name = field_name
         self.transform_function = transform_function
 
-    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         if self.enable and self.field_name in event_dict:
             event_dict[self.field_name] = self.transform_function(event_dict[self.field_name])
         return event_dict
@@ -139,13 +139,13 @@ class CapExceptionFrames:
         """Set the max number of frames to keep in exception tracebacks."""
         self.max_frames = max_frames
 
-    def __call__(self, logger: structlog.BoundLogger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-argument]
+    def __call__(self, logger: structlog.BoundLogger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         if self.max_frames is not None and 'exception' in event_dict and 'frames' in event_dict["exception"]:
             event_dict['exception']['frames'] = event_dict['exception']['frames'][-self.max_frames :]
         return event_dict
 
 
-def cap_timestamp_to_ms_precision(_, __, event_dict: dict) -> dict:  # ruff: ignore[missing-type-function-argument]
+def cap_timestamp_to_ms_precision(_, __, event_dict: dict) -> dict:  # ruff: ignore[unannotated-parameter]
     """Cap the timestamp to millisecond precision, dropping the microseconds part."""
     if ts := event_dict.get("timestamp"):
         event_dict['timestamp'] = ts[:-4] + 'Z'

@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "orjson>=3.11.5",
+    "meteorjson>=3.13.0",
     "rich>=14.2.0",
     "structlog>=25.5.0",
 ]
@@ -38,9 +38,9 @@ version_file = "src/mh_structlog/_version.py"
 [dependency-groups]
 dev = [
     "ipdb>=0.13.13",
-    "ipython>=8.38.0",
-    "ruff>=0.16.10",
-    "ty>=0.0.85",
+    "ipython>=8.39.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 tests = [
     "coverage>=7.13.4",
@@ -59,7 +59,7 @@ tests = [
 ]
 
 [tool.uv]
-required-version = ">=0.10.4"
+required-version = ">=0.13.14"
 package = true
 environments = [
     "sys_platform == 'darwin'",
@@ -124,7 +124,7 @@ select = [
     "PTH",
     "PYI",
     "Q",
-    "R",
+    "RET",
     "RET",
     "RSE",
     "RUF",
@@ -143,31 +143,31 @@ select = [
 ]
 
 ignore = [
-    "missing-type-args",  # Missing type annotations for *args
-    "missing-type-kwargs",  # Missing type annotations for **kwargs
-    "missing-return-type-special-method",  # Missing return type annotation for special method `__init__`
+    "unannotated-args",  # Missing type annotations for *args
+    "unannotated-kwargs",  # Missing type annotations for **kwargs
+    "missing-return-annotation-for-special-method",  # Missing return type annotation for special method `__init__`
     "any-type",  # Disallow Any type hints
     "missing-trailing-comma",  # Trailing comma missing. The ruff format always removes this on e.g. a list of function arguments.
     "undocumented-public-module",    # Missing docstring in public module
     "undocumented-magic-method",    # Missing docstring in magic method
     "undocumented-public-nested-class",    # Missing docstring in public nested class
-    "blank-line-after-function",    # No blank line after function docstring
+    "blank-line-after-function-docstring",    # No blank line after function docstring
     "line-too-long",    # Line too long
-    "raw-string-in-exception",   # Exception must not use a string literal, assign to variable first
+    "string-literal-in-exception",   # Exception must not use a string literal, assign to variable first
     "f-string-in-exception",   # Exception must not use an f-string literal, assign to variable first
     "single-line-implicit-string-concatenation",  # Conflicting with formatter
     "pandas-use-of-dot-values",   # pandas-use-of-dot-values. Ignored because it gives a lot of false positives every time .values is used on something.
     "bad-quotes-inline-string",    # Single quotes found but double quotes preferred
     "mutable-class-default",  # mutable-class-default. Class attributes would required type annotations everywhere if enabled.
-    "raise-vanilla-class",  # Create your own exception
-    "raise-vanilla-args",  # Avoid specifying long messages outside the exception class
+    "raise-exception-or-base-exception",  # Create your own exception
+    "raise-exception-with-message",  # Avoid specifying long messages outside the exception class
     "blanket-type-ignore",  # Require specific codes when silencing linting.
-    "boolean-type-hint-positional-argument",  # Boolean arguments in function calls
-    "boolean-default-value-positional-argument",  # Boolean arguments in function calls
-    "unused-noqa",  # Report unused noqa directives. This clashes with the leniency from the ignore above this one.
-    "docstring-missing-exception",  # Raised exception {id} missing from docstring
-    "no-self-use", # Not using self in a method
-    "docstring-missing-returns",  # Not mentioning 'return' explicitly in a docstring
+    "boolean-annotated-positional-parameter",  # Boolean arguments in function calls
+    "boolean-positional-parameter-default",  # Boolean arguments in function calls
+    "unused-suppression-comment",  # Report unused noqa directives. This clashes with the leniency from the ignore above this one.
+    "undocumented-raised-exception",  # Raised exception {id} missing from docstring
+    "unused-self", # Not using self in a method
+    "missing-docstring-returns-section",  # Not mentioning 'return' explicitly in a docstring
     "stdlib-module-shadowing",    # Module name is shadowing a python builtin module
 ]
 
@@ -193,15 +193,15 @@ skip-magic-trailing-comma = true
 
 # 4. Ignore `E402` (import violations) in all `__init__.py` files, and in select subdirectories.
 [tool.ruff.lint.per-file-ignores]
-"__init__.py" = ["module-import-not-at-top-of-file", "undocumented-public-package", "undefined-local-with-import-star"]
+"__init__.py" = ["module-import-not-at-top-of-file", "undocumented-public-package", "star-import"]
 "**/{tests,docs,tools}/*" = [
-    "missing-return-type-undocumented-public-function",
-    "unused-function-argument",
-    "unused-method-argument",
+    "missing-return-annotation-for-public-function",
+    "unused-function-parameter",
+    "unused-method-parameter",
     "undocumented-public-class",
     "undocumented-public-method",
     "undocumented-public-function",
-    "docstring-missing-yields",
+    "missing-docstring-yields-section",
     "django-model-without-dunder-str",
     "module-import-not-at-top-of-file",
     "import-private-name",
@@ -214,13 +214,13 @@ skip-magic-trailing-comma = true
     "private-member-access",
 ]
 "test*.py" = [
-    "missing-return-type-undocumented-public-function",
-    "unused-function-argument",
-    "unused-method-argument",
+    "missing-return-annotation-for-public-function",
+    "unused-function-parameter",
+    "unused-method-parameter",
     "undocumented-public-class",
     "undocumented-public-method",
     "undocumented-public-function",
-    "docstring-missing-yields",
+    "missing-docstring-yields-section",
     "django-model-without-dunder-str",
     "module-import-not-at-top-of-file",
     "import-private-name",
