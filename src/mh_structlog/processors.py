@@ -107,7 +107,7 @@ class ObjectToDictTransformer:
                 if value._wrapped is not empty:  # ruff:ignore[private-member-access]
                     event_dict[key] = value._wrapped  # ruff:ignore[private-member-access]
             elif BaseModel is not None and isinstance(value, BaseModel):
-                event_dict[key] = value.model_dump()
+                event_dict[key] = value.model_dump(mode="json")
             elif isinstance(value, Mapping):
                 event_dict[key] = dict(value)
             elif dataclasses.is_dataclass(value):
