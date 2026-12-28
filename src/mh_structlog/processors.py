@@ -48,7 +48,7 @@ def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, n
 
 def render_fastsimdjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
     """Render the event_dict as a json string using fastsimdjson."""
-    return fastsimdjson.dumps(event_dict, default=repr)
+    return fastsimdjson.dumpb(event_dict, default=repr).decode()
 
 
 class FieldsAdder:
