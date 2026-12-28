@@ -226,7 +226,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                         log_format == 'gcp_json', 'level', 'severity'
                     ),  # rename the level field for GCP
                     processors.FieldTransformer(log_format == 'aws_json', 'level', lambda v: v.upper()),
-                    processors.render_orjson,
+                    processors.render_fastsimdjson,
                 ],
                 "foreign_pre_chain": shared_processors,
             },

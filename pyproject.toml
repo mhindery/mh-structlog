@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "meteorjson>=3.13.0",
+    "fastsimdjson>=2.4.1",
     "rich>=14.2.0",
     "structlog>=25.5.0",
 ]

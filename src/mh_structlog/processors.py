@@ -2,7 +2,7 @@ import dataclasses
 import logging
 from collections.abc import Callable, Mapping
 
-import meteorjson as orjson
+import fastsimdjson
 import structlog
 from structlog.processors import CallsiteParameter
 from structlog.typing import EventDict
@@ -46,9 +46,9 @@ def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, n
     return event_dict
 
 
-def render_orjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
-    """Render the event_dict as a json string using orjson."""
-    return orjson.dumps(event_dict, default=repr).decode()
+def render_fastsimdjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
+    """Render the event_dict as a json string using fastsimdjson."""
+    return fastsimdjson.dumpb(event_dict, default=repr).decode()
 
 
 class FieldsAdder:
@@ -107,7 +107,7 @@ class ObjectToDictTransformer:
                 if value._wrapped is not empty:  # ruff:ignore[private-member-access]
                     event_dict[key] = value._wrapped  # ruff:ignore[private-member-access]
             elif BaseModel is not None and isinstance(value, BaseModel):
-                event_dict[key] = value.model_dump()
+                event_dict[key] = value.model_dump(mode="json")
             elif isinstance(value, Mapping):
                 event_dict[key] = dict(value)
             elif dataclasses.is_dataclass(value):

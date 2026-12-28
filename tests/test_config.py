@@ -1,4 +1,4 @@
-import meteorjson as orjson
+import fastsimdjson
 from freezegun import freeze_time
 from structlog import reset_defaults
 from structlog.contextvars import clear_contextvars
@@ -41,7 +41,7 @@ def test_setup_with_additional_processors():
         )
         mh_structlog.get_logger().info("Test log message", key1="value1", key2=42)
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     data.pop('logger')
 
@@ -82,7 +82,7 @@ def test_setup_with_source_location():
         setup(testing_mode=True, log_format='json', include_source_location=True, timestamp_ms_precision=False)
         mh_structlog.get_logger().info("Test log message", key1="value1", key2=42)
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     data.pop('logger')
 

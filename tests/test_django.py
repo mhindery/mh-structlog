@@ -1,4 +1,4 @@
-import meteorjson as orjson
+import fastsimdjson
 from django.http import HttpRequest
 from freezegun import freeze_time
 
@@ -130,7 +130,7 @@ def test_middleware_on_request(django_settings, settings, serial, client):
         response = client.get("/")
         assert response.status_code == 200
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     assert data == {
         'latency_ms': 0,
@@ -159,7 +159,7 @@ def test_middleware_on_notfound(django_settings, settings, serial, client):
         response = client.get("notfound")
         assert response.status_code == 404
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     assert data == {
         'latency_ms': 0,
