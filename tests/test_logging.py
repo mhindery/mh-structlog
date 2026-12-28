@@ -2,7 +2,7 @@ import pathlib
 import re
 import tempfile
 
-import meteorjson as orjson
+import fastsimdjson
 import pytest
 from freezegun import freeze_time
 from structlog import reset_defaults
@@ -32,7 +32,7 @@ def test_setup_twice():
             timestamp_ms_precision=False,
         )
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     assert data == {
         'level': 'warning',
@@ -69,7 +69,7 @@ def test_logging_json():
         logger = get_logger("test_logger_json")
         logger.info("JSON log message", keyA="valueA", keyB=100)
 
-    data = orjson.loads(out.getvalue())
+    data = fastsimdjson.loads(out.getvalue())
 
     assert isinstance(data, dict)
 

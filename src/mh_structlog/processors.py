@@ -2,7 +2,7 @@ import dataclasses
 import logging
 from collections.abc import Callable, Mapping
 
-import meteorjson as orjson
+import fastsimdjson
 import structlog
 from structlog.processors import CallsiteParameter
 from structlog.typing import EventDict
@@ -46,9 +46,9 @@ def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, n
     return event_dict
 
 
-def render_orjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
-    """Render the event_dict as a json string using orjson."""
-    return orjson.dumps(event_dict, default=repr).decode()
+def render_fastsimdjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
+    """Render the event_dict as a json string using fastsimdjson."""
+    return fastsimdjson.dumps(event_dict, default=repr)
 
 
 class FieldsAdder:
