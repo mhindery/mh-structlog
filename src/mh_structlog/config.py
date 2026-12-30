@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import structlog
-from structlog.dev import RichTracebackFormatter
 from structlog.processors import CallsiteParameter
 
 from . import processors
+from .tracebacks import MaskingExceptionDictTransformer, MaskingRichTracebackFormatter
 
 
 if TYPE_CHECKING:
@@ -34,12 +34,13 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
     log_file: str | Path | None = None,
     log_file_format: Literal["console", "json"] | None = None,
     testing_mode: bool = False,
-    max_frames: int = 100,
+    max_frames: int = 16,
     sentry_config: dict | None = None,
     additional_processors: list | None = None,
     timestamp_ms_precision: bool | None = True,
     dump_objects_as_dict: bool | None = True,
     trusted_proxy_count: int = 0,
+    mask_variables: list[str] | None = None,
 ) -> None:
     """This method configures structlog and the standard library logging module."""
     global SELECTED_LOG_FORMAT, TRUSTED_PROXY_COUNT  # ruff: ignore[global-statement]
@@ -70,6 +71,12 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
 
     if trusted_proxy_count < 0:
         raise StructlogLoggingConfigExceptionError("trusted_proxy_count should be zero or a positive integer.")
+
+    if isinstance(mask_variables, str):
+        raise StructlogLoggingConfigExceptionError(
+            "mask_variables should be a list of variable names/patterns, not a single string."
+        )
+    mask_variables = mask_variables or []
 
     # Configure stdout formatter
     if log_format is None:
@@ -122,9 +129,6 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
     if log_format == "console":
         selected_formatter = "mh_structlog_colored"
     elif log_format in {"json", "gcp_json", "aws_json"}:
-        shared_processors.extend(
-            [structlog.processors.dict_tracebacks, processors.CapExceptionFrames(max_frames=2 * max_frames)]
-        )
         selected_formatter = "mh_structlog_json"
 
     if include_source_location:
@@ -197,8 +201,12 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                         pad_event_to=80,
                         sort_keys=True,
                         event_key="message",
-                        exception_formatter=RichTracebackFormatter(
-                            width=None, max_frames=max_frames, show_locals=True, locals_hide_dunder=True
+                        exception_formatter=MaskingRichTracebackFormatter(
+                            width=None,
+                            max_frames=max_frames,
+                            show_locals=True,
+                            locals_hide_dunder=True,
+                            mask_variables=mask_variables,
                         ),
                     ),
                 ],
@@ -215,8 +223,12 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                         pad_event_to=80,
                         sort_keys=True,
                         event_key="message",
-                        exception_formatter=RichTracebackFormatter(
-                            width=None, max_frames=max_frames, show_locals=True, locals_hide_dunder=True
+                        exception_formatter=MaskingRichTracebackFormatter(
+                            width=None,
+                            max_frames=max_frames,
+                            show_locals=True,
+                            locals_hide_dunder=True,
+                            mask_variables=mask_variables,
                         ),
                     ),
                 ],
@@ -225,6 +237,14 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
             "mh_structlog_json": {
                 "()": structlog.stdlib.ProcessorFormatter,
                 "processors": [
+                    # Render exceptions here instead of in the shared processors, because stdout and the log file can
+                    # have a different format, and the console formatters need the original exception.
+                    structlog.processors.ExceptionRenderer(
+                        MaskingExceptionDictTransformer(
+                            max_frames=max(2, max_frames),  # structlog does not support less than 2
+                            mask_variables=mask_variables,
+                        )
+                    ),
                     processors.add_flattened_extra,  # extract the content of 'extra' and add it as entries in the event dict
                     structlog.stdlib.ProcessorFormatter.remove_processors_meta,  # remove some fields used by structlogs internal logic
                     structlog.processors.EventRenamer("message"),

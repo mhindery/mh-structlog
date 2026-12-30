@@ -129,22 +129,6 @@ class FieldTransformer:
         return event_dict
 
 
-class CapExceptionFrames:
-    """Limit the number of frames in the exception traceback.
-
-    With the builtin ConsoleRenderer, this can be given as argument (max_frames), but not when dict_tracebacks is used.
-    """
-
-    def __init__(self, max_frames: int):
-        """Set the max number of frames to keep in exception tracebacks."""
-        self.max_frames = max_frames
-
-    def __call__(self, logger: structlog.BoundLogger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
-        if self.max_frames is not None and 'exception' in event_dict and 'frames' in event_dict["exception"]:
-            event_dict['exception']['frames'] = event_dict['exception']['frames'][-self.max_frames :]
-        return event_dict
-
-
 def cap_timestamp_to_ms_precision(_, __, event_dict: dict) -> dict:  # ruff: ignore[unannotated-parameter]
     """Cap the timestamp to millisecond precision, dropping the microseconds part."""
     if ts := event_dict.get("timestamp"):
