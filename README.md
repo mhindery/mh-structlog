@@ -153,6 +153,26 @@ except Exception as e:
     getLogger().exception(e)
 ```
 
+The default is 16. When a stacktrace is longer, frames in the middle are skipped and an equal number of first and last ones is kept (so 8 of each for the default).
+
+Logged exceptions include the local variables of every frame in the stacktrace. To mask the values of sensitive ones:
+
+```python
+from mh_structlog import *
+
+setup(
+    mask_variables=['password', '*_password', '*token*'],
+)
+
+try:
+    password = 'hunter2'
+    5 / 0
+except Exception as e:
+    getLogger().exception(e)  # the value of password is logged as hu*****
+```
+
+The first 2 characters of a value stay visible and every other character is replaced by `*`, values of 1 or 2 characters are masked completely. Names are matched case-insensitively and in full, use `*` as a wildcard. Only the names of local variables are matched: a sensitive value is still logged if it is inside another variable (e.g. a dict or object), in the exception message, or in the source code lines which the `console` format shows. This option does not affect what is sent to Sentry, which has its own [data scrubbing](https://docs.sentry.io/platforms/python/data-management/sensitive-data/).
+
 To enable Sentry integration, pass a dict with a config according to the arguments which [structlog-sentry](https://github.com/kiwicom/structlog-sentry?tab=readme-ov-file#usage) allows to the setup function:
 
 ```python
@@ -167,6 +187,29 @@ setup(
 )
 
 ```
+
+### Django access logs
+
+To log every request as a structured log entry, add the middleware to your Django settings:
+
+```python
+MIDDLEWARE = [
+    "mh_structlog.django.StructLogAccessLoggingMiddleware",
+    # ...
+]
+```
+
+All formats except `console` include the client IP as `ip_address` (and as `httpRequest.remoteIp` for `gcp_json`). By default this is `REMOTE_ADDR`, the address of the direct connection. Behind proxies or load balancers that is the address of the last proxy, so configure how many entries at the end of the `X-Forwarded-For` header are added by proxies you trust:
+
+```python
+from mh_structlog import *
+
+setup(
+    trusted_proxy_count=1,
+)
+```
+
+The IP is then the entry at that position counted from the right, or `REMOTE_ADDR` if the header has too few entries. Do not set the count higher than the number of entries your proxies add, or clients can spoof their IP. Some load balancers add more than one entry: Google Cloud's external Application Load Balancer adds both the client IP and its own, so it needs `2`.
 
 ## Development
 

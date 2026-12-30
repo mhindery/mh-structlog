@@ -10,7 +10,7 @@ authors = [
 description = "Some Structlog configuration and wrappers to easily use structlog."
 version = "0.0.1.dev0"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -39,8 +39,8 @@ version_file = "src/mh_structlog/_version.py"
 dev = [
     "ipdb>=0.13.13",
     "ipython>=8.39.0",
-    "ruff>=0.17.7",
-    "ty>=1.4.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 tests = [
     "coverage>=7.13.4",
