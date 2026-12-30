@@ -110,7 +110,9 @@ def get_fields_to_log(request: HttpRequest, response: HttpResponse, latency_ms: 
 def StructLogAccessLoggingMiddleware(get_response):  # ruff: ignore[non-lowercase-function-name]
     """Middleware that logs access requests with some extra fields as structured logs."""
 
-    if iscoroutinefunction(get_response):
+    # On Python 3.12+ asgiref already uses inspect.iscoroutinefunction. Do not use that one directly: on Python 3.11, it does
+    # not recognize the async middleware classes of Django.
+    if iscoroutinefunction(get_response):  # ty: ignore[deprecated]
 
         async def middleware(request):
             start = time.time()
