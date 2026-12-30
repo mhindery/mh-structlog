@@ -162,7 +162,7 @@ def test_get_fields_to_log_ip_address(django_settings, serial, log_format, use_a
     request.method = "GET"
     request.build_absolute_uri = lambda: "http://testserver/test-path"  # ty: ignore[invalid-assignment]
     request.META = {"REMOTE_ADDR": "192.0.2.1"}
-    request.auser = AsyncMock(return_value=AnonymousUser())  # ty: ignore[invalid-assignment]
+    request.auser = AsyncMock(return_value=AnonymousUser())  # ty: ignore[missing-attribute]
 
     response = HttpResponse()
 
