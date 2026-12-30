@@ -168,6 +168,29 @@ setup(
 
 ```
 
+### Django access logs
+
+To log every request as a structured log entry, add the middleware to your Django settings:
+
+```python
+MIDDLEWARE = [
+    "mh_structlog.django.StructLogAccessLoggingMiddleware",
+    # ...
+]
+```
+
+All formats except `console` include the client IP as `ip_address` (and as `httpRequest.remoteIp` for `gcp_json`). By default this is `REMOTE_ADDR`, the address of the direct connection. Behind proxies or load balancers that is the address of the last proxy, so configure how many entries at the end of the `X-Forwarded-For` header are added by proxies you trust:
+
+```python
+from mh_structlog import *
+
+setup(
+    trusted_proxy_count=1,
+)
+```
+
+The IP is then the entry at that position counted from the right, or `REMOTE_ADDR` if the header has too few entries. Do not set the count higher than the number of entries your proxies add, or clients can spoof their IP. Some load balancers add more than one entry: Google Cloud's external Application Load Balancer adds both the client IP and its own, so it needs `2`.
+
 ## Development
 
 Install the environment:

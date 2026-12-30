@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 
 SELECTED_LOG_FORMAT = 'console'
+TRUSTED_PROXY_COUNT = 0
 
 
 class StructlogLoggingConfigExceptionError(Exception):
@@ -38,9 +39,10 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
     additional_processors: list | None = None,
     timestamp_ms_precision: bool | None = True,
     dump_objects_as_dict: bool | None = True,
+    trusted_proxy_count: int = 0,
 ) -> None:
     """This method configures structlog and the standard library logging module."""
-    global SELECTED_LOG_FORMAT  # ruff: ignore[global-statement]
+    global SELECTED_LOG_FORMAT, TRUSTED_PROXY_COUNT  # ruff: ignore[global-statement]
 
     # Unless we are in testing mode, don't configure logging if it was already configured.
     # During testing, we need te flexibility to configure logging multiple times.
@@ -66,6 +68,9 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
     if max_frames <= 0:
         raise StructlogLoggingConfigExceptionError("max_frames should be a positive integer.")
 
+    if trusted_proxy_count < 0:
+        raise StructlogLoggingConfigExceptionError("trusted_proxy_count should be zero or a positive integer.")
+
     # Configure stdout formatter
     if log_format is None:
         # Take the log format from the environment variable if it is set to a valid value, otherwise determine it based on whether we are in a terminal or not.
@@ -90,6 +95,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
         raise StructlogLoggingConfigExceptionError("Unknown logging format requested.")
 
     SELECTED_LOG_FORMAT = log_format
+    TRUSTED_PROXY_COUNT = trusted_proxy_count
 
     if dump_objects_as_dict and log_format in {"json", "gcp_json", "aws_json"}:
         shared_processors.append(processors.ObjectToDictTransformer())
