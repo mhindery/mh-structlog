@@ -518,13 +518,59 @@ The first 2 characters of a value stay visible and every other character is repl
 
 Only the names of local variables are matched: a sensitive value is still logged if it is inside another variable (e.g. a dict or object), in the exception message, or in the source code lines which the `console` format shows. This option does not affect what is sent to Sentry, which has its own [data scrubbing](https://docs.sentry.io/platforms/python/data-management/sensitive-data/).
 
-## Django access logs
+## Usage in a Django project
+
+Install the package with the `django` extra, and replace Django's own logging configuration by a call to `setup()` in your settings:
+
+```python
+# settings.py
+from mh_structlog import CRITICAL, ERROR, INFO, WARNING, filter_named_logger, setup
+
+# Prevent Django from applying its own logging configuration on top of ours
+LOGGING_CONFIG = None
+
+setup(
+    logging_configs=[
+        filter_named_logger('django.db.backends', INFO),  # DEBUG logs every SQL query (if settings.DEBUG is True)
+        filter_named_logger('django.request', ERROR),  # keep unhandled exceptions, 4xx are in the access logs
+        filter_named_logger('django.server', CRITICAL),  # the access logs of runserver
+        filter_named_logger('django.template', INFO),
+        filter_named_logger('django.utils.autoreload', INFO),
+        filter_named_logger('urllib3', INFO),
+        filter_named_logger('botocore', WARNING),
+    ],
+    max_frames=5,
+)
+```
+
+With `LOGGING_CONFIG = None`, the `LOGGING` setting is not used anymore. Put your configuration in [`logging_configs`](#logging_configs) instead.
+
+If you split your settings per environment, call `setup()` only in the shared base file: later calls are ignored. The format and level can differ per environment with the `LOG_FORMAT` and `LOG_LEVEL` environment variables. If your tests need to call `setup()` again, enable [`testing_mode`](#testing_mode) for them.
+
+In the rest of your project, create loggers as usual:
+
+```python
+# views.py
+import mh_structlog as logging
+from django.http import HttpResponse
+
+logger = logging.getLogger(__name__)
+
+
+def order(request, order_id):
+    logger.info('order viewed', order_id=order_id)
+    return HttpResponse('ok')
+```
+
+### Django access logs
 
 To log every request as a structured log entry, add the middleware to your Django settings:
 
 ```python
 MIDDLEWARE = [
-    "mh_structlog.django.StructLogAccessLoggingMiddleware",
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'mh_structlog.django.StructLogAccessLoggingMiddleware',
     # ...
 ]
 ```
@@ -533,7 +579,32 @@ MIDDLEWARE = [
 {"latency_ms":12,"method":"GET","status":200,"referrer":"","request_user_id":null,"ip_address":"203.0.113.9","logger":"mh_structlog.django.access","level":"info","timestamp":"2026-12-31T10:14:50.003Z","message":"/orders/"}
 ```
 
+Place it after `AuthenticationMiddleware`, which provides the user for `request_user_id`. Under ASGI this is required. Requests which are answered by a middleware higher in the list are not logged.
+
 Responses with a 4xx status are logged as warnings, and those with a 5xx status as errors. All formats except `console` include the client IP as `ip_address`, and `gcp_json` also adds an `httpRequest` field with the request details. Behind proxies or load balancers, configure [`trusted_proxy_count`](#trusted_proxy_count) to log the correct client IP.
+
+### Request context
+
+Fields bound with `structlog.contextvars` are added to all following logs of the same request, including its access log. Clear them at the start of each request, so they do not leak into the next one:
+
+```python
+# middleware.py
+from django.utils.deprecation import MiddlewareMixin
+from structlog.contextvars import clear_contextvars
+
+
+class ClearLogContextMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        clear_contextvars()
+```
+
+Add this class at the top of `MIDDLEWARE`. Then you can bind fields anywhere in your code:
+
+```python
+from structlog.contextvars import bind_contextvars
+
+bind_contextvars(order_id=42)
+```
 
 ## Development
 
