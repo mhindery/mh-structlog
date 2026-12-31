@@ -1,6 +1,7 @@
 import dataclasses
 import logging
 from collections.abc import Callable, Mapping
+from enum import Enum
 
 import fastsimdjson
 import structlog
@@ -46,9 +47,38 @@ def _merge_pathname_lineno_function_to_location(logger: structlog.BoundLogger, n
     return event_dict
 
 
+def _stringify_key(key: object) -> object:
+    """Convert a dict key to a string, unless it is a type which OPT_NON_STR_KEYS supports."""
+    if isinstance(key, Enum):
+        return _stringify_key(key.value)
+    if key is None or isinstance(key, (str, bool, float)):
+        return key
+    return str(key)
+
+
+def _stringify_keys(value: object, parent_ids: frozenset[int] = frozenset()) -> object:
+    """Convert the keys of all (nested) dicts, so they can be rendered as json."""
+    # Leave circular references as is, following them would raise a RecursionError in the code which is logging.
+    if id(value) in parent_ids:
+        return value
+    parent_ids |= {id(value)}
+
+    if isinstance(value, dict):
+        return {_stringify_key(k): _stringify_keys(v, parent_ids) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_stringify_keys(item, parent_ids) for item in value]
+    return value
+
+
 def render_fastsimdjson(logger: structlog.BoundLogger, name: str, event_dict: dict) -> str:  # ruff: ignore[unused-function-parameter]
     """Render the event_dict as a json string using fastsimdjson."""
-    return fastsimdjson.dumpb(event_dict, default=repr).decode()
+    try:
+        return fastsimdjson.dumpb(event_dict, default=repr).decode()
+    except TypeError:
+        # Most likely a dict with keys which are not strings. Only handle those when needed, since it is slower.
+        return fastsimdjson.dumpb(
+            _stringify_keys(event_dict), default=repr, option=fastsimdjson.OPT_NON_STR_KEYS
+        ).decode()
 
 
 class FieldsAdder:
@@ -94,25 +124,40 @@ class FieldRenamer:
 
 
 class ObjectToDictTransformer:
-    """Support dumping some specific objects as dicts, so they are better serialized as dicts instead of using their default string representation."""
+    """Support dumping some specific objects as dicts, so they are better serialized as dicts instead of using their default string representation.
+
+    This also applies to objects nested inside lists, sets and dicts. Sets are converted to lists, because dicts are not hashable.
+    """
 
     def __init__(self, *args, **kwargs):  # ruff: ignore[noqa-comments]
         pass
 
     def __call__(self, logger: logging.Logger, name: str, event_dict: EventDict) -> EventDict:  # ruff: ignore[unused-method-parameter]
         for key, value in list(event_dict.items()):
-            if SimpleLazyObject is not None and isinstance(value, SimpleLazyObject):
-                # In case we have a wrapper but it is already evaluated, we want to use the wrapped value instead of the wrapper.
-                # If it is not evaluated, we don't want to evaluate it ourselves but keep it lazy-wrapped, so we just leave it as is.
-                if value._wrapped is not empty:  # ruff:ignore[private-member-access]
-                    event_dict[key] = value._wrapped  # ruff:ignore[private-member-access]
-            elif BaseModel is not None and isinstance(value, BaseModel):
-                event_dict[key] = value.model_dump(mode="json")
-            elif isinstance(value, Mapping):
-                event_dict[key] = dict(value)
-            elif dataclasses.is_dataclass(value):
-                event_dict[key] = dataclasses.asdict(value)
+            event_dict[key] = self._transform(value)
         return event_dict
+
+    def _transform(self, value: object, parent_ids: frozenset[int] = frozenset()) -> object:
+        if SimpleLazyObject is not None and isinstance(value, SimpleLazyObject):
+            # In case we have a wrapper but it is already evaluated, we want to use the wrapped value instead of the wrapper.
+            # If it is not evaluated, we don't want to evaluate it ourselves but keep it lazy-wrapped, so we just leave it as is.
+            return value if value._wrapped is empty else value._wrapped  # ruff:ignore[private-member-access]
+        if BaseModel is not None and isinstance(value, BaseModel):
+            return value.model_dump(mode="json")
+
+        # Leave circular references as is, following them would raise a RecursionError in the code which is logging.
+        if id(value) in parent_ids:
+            return value
+        parent_ids |= {id(value)}
+
+        if dataclasses.is_dataclass(value) and not isinstance(value, (type, Mapping)):
+            value = dataclasses.asdict(value)
+        if isinstance(value, Mapping):
+            return {k: self._transform(v, parent_ids) for k, v in value.items()}
+        # Tuples are not converted: structlog uses those internally for exc_info and positional_args, which should stay as is.
+        if isinstance(value, (list, set, frozenset)):
+            return [self._transform(item, parent_ids) for item in value]
+        return value
 
 
 class FieldTransformer:

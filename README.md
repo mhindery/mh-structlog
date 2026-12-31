@@ -426,7 +426,7 @@ With the default `True`, the timestamp would be `2026-12-31T10:14:46.053Z`.
 
 ### `dump_objects_as_dict`
 
-Log dataclasses, Pydantic models and mappings as json objects, instead of as their string representation.
+Log dataclasses, Pydantic models and mappings as json objects, instead of as their string representation. This also applies to objects nested inside lists, sets and dicts.
 
 ```python
 from dataclasses import dataclass
@@ -442,20 +442,20 @@ class Product:
     price: int
 
 
-logging.getLogger('shop').info('order placed', product=Product('duck', 5))
+logging.getLogger('shop').info('order placed', product=Product('duck', 5), extras=[Product('hat', 2)])
 ```
 
 ```json
-{"product":{"name":"duck","price":5},"logger":"shop","level":"info","timestamp":"2026-12-31T10:14:46.844Z","message":"order placed"}
+{"product":{"name":"duck","price":5},"extras":[{"name":"hat","price":2}],"logger":"shop","level":"info","timestamp":"2026-12-31T10:14:46.844Z","message":"order placed"}
 ```
 
 With `dump_objects_as_dict=False`:
 
 ```json
-{"product":"Product(name='duck', price=5)","logger":"shop","level":"info","timestamp":"2026-12-31T10:14:47.647Z","message":"order placed"}
+{"product":"Product(name='duck', price=5)","extras":["Product(name='hat', price=2)"],"logger":"shop","level":"info","timestamp":"2026-12-31T10:14:47.647Z","message":"order placed"}
 ```
 
-This only applies to objects which are directly passed as a field, not to objects inside e.g. a list. It has no effect if the `log_format` is `console`.
+Sets are logged as json lists, and objects inside a tuple are not converted. It has no effect if the `log_format` is `console`.
 
 ### `trusted_proxy_count`
 
