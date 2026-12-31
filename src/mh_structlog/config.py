@@ -41,6 +41,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
     dump_objects_as_dict: bool | None = True,
     trusted_proxy_count: int = 0,
     mask_variables: list[str] | None = None,
+    include_local_variables: bool = True,
 ) -> None:
     """This method configures structlog and the standard library logging module."""
     global SELECTED_LOG_FORMAT, TRUSTED_PROXY_COUNT  # ruff: ignore[global-statement]
@@ -204,7 +205,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                         exception_formatter=MaskingRichTracebackFormatter(
                             width=None,
                             max_frames=max_frames,
-                            show_locals=True,
+                            show_locals=include_local_variables,
                             locals_hide_dunder=True,
                             mask_variables=mask_variables,
                         ),
@@ -226,7 +227,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                         exception_formatter=MaskingRichTracebackFormatter(
                             width=None,
                             max_frames=max_frames,
-                            show_locals=True,
+                            show_locals=include_local_variables,
                             locals_hide_dunder=True,
                             mask_variables=mask_variables,
                         ),
@@ -241,6 +242,7 @@ def setup(  # ruff: ignore[too-many-branches, too-many-statements, complex-struc
                     # have a different format, and the console formatters need the original exception.
                     structlog.processors.ExceptionRenderer(
                         MaskingExceptionDictTransformer(
+                            show_locals=include_local_variables,
                             max_frames=max(2, max_frames),  # structlog does not support less than 2
                             mask_variables=mask_variables,
                         )

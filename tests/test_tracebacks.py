@@ -86,6 +86,29 @@ def test_variables_are_not_masked_by_default(serial, log_format):
     assert SECRET in _log_exception(_fail, log_format=log_format)
 
 
+@pytest.mark.parametrize('func', [_fail, _fail_chained, _fail_group])
+@pytest.mark.parametrize('mask_variables', [None, ['password']])
+@pytest.mark.parametrize('log_format', ['console', 'json', 'gcp_json', 'aws_json'])
+def test_local_variables_can_be_disabled(serial, tmp_path, log_format, mask_variables, func):
+    log_file = tmp_path / 'test.log'
+    stdout = _log_exception(
+        func,
+        log_format=log_format,
+        log_file=log_file,
+        log_file_format='json' if log_format == 'console' else 'console',
+        mask_variables=mask_variables,
+        include_local_variables=False,
+    )
+
+    for output in (stdout, _strip_ansi(log_file.read_text())):
+        assert 'ValueError' in output
+        assert '_fail' in output
+        assert SECRET not in output
+        assert MASKED_SECRET not in output
+        assert '"locals"' not in output
+        assert ' locals ' not in output  # title of the box in console tracebacks
+
+
 @pytest.mark.parametrize(
     ('patterns', 'masked'),
     [

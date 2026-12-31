@@ -84,6 +84,7 @@ All arguments are optional:
 | [`dump_objects_as_dict`](#dump_objects_as_dict) | `True` | Log dataclasses and Pydantic models as json objects |
 | [`trusted_proxy_count`](#trusted_proxy_count) | `0` | Determine the client IP behind proxies in Django access logs |
 | [`mask_variables`](#mask_variables) | `None` | Mask sensitive local variables in stacktraces |
+| [`include_local_variables`](#include_local_variables) | `True` | Include local variables in stacktraces |
 
 Two environment variables can be used to configure logging without changing code. An explicitly passed argument takes precedence over them.
 
@@ -480,7 +481,7 @@ Do not set the count higher than the number of entries your proxies add, or clie
 
 ### `mask_variables`
 
-Logged exceptions include the local variables of every frame in the stacktrace. This is a list of variable names of which the value should be masked. Names are matched case-insensitively and in full, use `*` as a wildcard.
+Logged exceptions include the local variables of every frame in the stacktrace. This is a list of variable names of which the value should be masked. To leave out all local variables, see [`include_local_variables`](#include_local_variables). Names are matched case-insensitively and in full, use `*` as a wildcard.
 
 ```python
 import mh_structlog as logging
@@ -517,6 +518,38 @@ The last frame in the output, formatted for readability:
 The first 2 characters of a value stay visible and every other character is replaced by `*`, values of 1 or 2 characters are masked completely.
 
 Only the names of local variables are matched: a sensitive value is still logged if it is inside another variable (e.g. a dict or object), in the exception message, or in the source code lines which the `console` format shows. This option does not affect what is sent to Sentry, which has its own [data scrubbing](https://docs.sentry.io/platforms/python/data-management/sensitive-data/).
+
+### `include_local_variables`
+
+Set this to `False` to leave the local variables out of all logged exceptions, on stdout and in the log file. [`mask_variables`](#mask_variables) then has no effect.
+
+```python
+import mh_structlog as logging
+
+logging.setup(log_format='json', include_local_variables=False)
+
+
+def login(username, password):
+    raise ValueError('login failed')
+
+
+try:
+    login('alice', 'hunter2')
+except ValueError:
+    logging.getLogger('auth').exception('oops')
+```
+
+The last frame in the output, formatted for readability:
+
+```json
+{
+  "filename": "/app/main.py",
+  "lineno": 7,
+  "name": "login"
+}
+```
+
+Values can still be logged through the exception message, or the source code lines which the `console` format shows. This option does not affect what is sent to Sentry, its SDK has [its own option](https://docs.sentry.io/platforms/python/configuration/options/) for local variables.
 
 ## Usage in a Django project
 
